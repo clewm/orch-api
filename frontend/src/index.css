@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  font-feature-settings: 'cv11', 'ss01';
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,0.08), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.06), transparent 60%),
+    #0a0a0c;
+}
+
+.card {
+  @apply bg-surface border border-border rounded-2xl;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium transition;
+}
+.btn-primary {
+  @apply btn bg-accent text-white hover:opacity-90;
+}
+.btn-ghost {
+  @apply btn text-text/80 hover:bg-white/5 border border-border;
+}
+.btn-danger {
+  @apply btn text-red-300 border border-red-500/30 hover:bg-red-500/10;
+}
+
+.input {
+  @apply w-full bg-black/30 border border-border rounded-xl px-3 py-2 text-sm
+         outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/20 placeholder:text-muted;
+}
+
+.label { @apply text-xs text-muted uppercase tracking-wider; }
+
+.badge {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border;
+}
+.badge-ok { @apply badge bg-emerald-500/10 border-emerald-500/30 text-emerald-300; }
+.badge-fail { @apply badge bg-red-500/10 border-red-500/30 text-red-300; }
+.badge-muted { @apply badge bg-white/5 border-border text-muted; }
+
+.table th { @apply text-left text-xs uppercase tracking-wider text-muted font-medium; }
+.table td, .table th { @apply px-3 py-2 border-b border-border align-top; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #1f1f24; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #2a2a30; }

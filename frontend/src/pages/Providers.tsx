@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api, Provider } from '../api';
+
+const empty: Partial<Provider> = {
+  name: '',
+  baseUrl: 'https://api.openai.com/v1',
+  apiKey: '',
+  models: [],
+  priority: 1,
+  enabled: true,
+  type: 'openai',
+};
+
+export default function ProvidersPage() {
+  const { t } = useTranslation();
+  const [list, setList] = useState<Provider[]>([]);
+  const [editing, setEditing] = useState<Partial<Provider> | null>(null);
+
+  const reload = () => api.listProviders().then(setList).catch(() => setList([]));
+  useEffect(() => {
+    reload();
+  }, []);
+
+  const save = async () => {
+    if (!editing) return;
+    const payload = {
+      ...editing,
+      models:
+        typeof (editing as any).modelsText === 'string'
+          ? (editing as any).modelsText
+              .split(',')
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+          : editing.models,
+    };
+    delete (payload as any).modelsText;
+    if (editing.id) await api.updateProvider(editing.id, payload as any);
+    else await api.createProvider(payload as any);
+    setEditing(null);
+    reload();
+  };
+
+  const del = async (id: string) => {
+    if (!confirm(t('provider.confirmDelete'))) return;
+    await api.deleteProvider(id);
+    reload();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold tracking-tight">{t('nav.providers')}</h2>
+        <button className="btn-primary" onClick={() => setEditing({ ...empty })}>
+          + {t('provider.add')}
+        </button>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="card p-10 text-center text-muted">
+          {t('provider.empty')}
+        </div>
+      ) : (
+        <div className="card overflow-hidden">
+          <table className="table w-full text-sm">
+            <thead>
+              <tr>
+                <th>{t('provider.priority')}</th>
+                <th>{t('provider.name')}</th>
+                <th>{t('provider.type')}</th>
+                <th>{t('provider.baseUrl')}</th>
+                <th>{t('provider.models')}</th>
+                <th>{t('provider.apiKey')}</th>
+                <th>{t('provider.enabled')}</th>
+                <th className="w-32"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((p) => (
+                <tr key={p.id} className="hover:bg-white/[0.02]">
+                  <td className="font-mono">{p.priority}</td>
+                  <td>{p.name}</td>
+                  <td>
+                    <span className="badge-muted">{p.type || 'openai'}</span>
+                  </td>
+                  <td className="font-mono text-xs text-muted">{p.baseUrl}</td>
+                  <td className="text-xs">{(p.models || []).join(', ')}</td>
+                  <td className="font-mono text-xs text-muted">{p.apiKey}</td>
+                  <td>
+                    {p.enabled !== false ? (
+                      <span className="badge-ok">on</span>
+                    ) : (
+                      <span className="badge-fail">off</span>
+                    )}
+                  </td>
+                  <td className="text-right space-x-2">
+                    <button
+                      className="btn-ghost"
+                      onClick={() =>
+                        setEditing({
+                          ...p,
+                          // raw key isn't returned; let user re-enter or leave masked
+                          apiKey: '',
+                          ...({ modelsText: (p.models || []).join(', ') } as any),
+                        })
+                      }
+                    >
+                      {t('provider.edit')}
+                    </button>
+                    <button className="btn-danger" onClick={() => del(p.id)}>
+                      {t('provider.delete')}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="card w-full max-w-xl p-6 space-y-4">
+            <div className="text-lg font-semibold">
+              {editing.id ? t('provider.edit') : t('provider.add')}
+            </div>
+
+            <Field label={t('provider.name')}>
+              <input
+                className="input"
+                value={editing.name || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, name: e.target.value })
+                }
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('provider.type')}>
+                <select
+                  className="input"
+                  value={editing.type || 'openai'}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      type: e.target.value as 'openai' | 'anthropic' | 'responses',
+                    })
+                  }
+                >
+                  <option value="openai">openai · /chat/completions</option>
+                  <option value="anthropic">anthropic · /messages</option>
+                  <option value="responses">responses · /responses</option>
+                </select>
+              </Field>
+              <Field label={t('provider.priority')}>
+                <input
+                  type="number"
+                  className="input"
+                  value={editing.priority ?? 1}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      priority: Number(e.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+
+            <Field label={t('provider.baseUrl')}>
+              <input
+                className="input font-mono"
+                value={editing.baseUrl || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, baseUrl: e.target.value })
+                }
+                placeholder="https://api.openai.com/v1"
+              />
+            </Field>
+            <Field label={t('provider.apiKey')}>
+              <input
+                type="password"
+                className="input font-mono"
+                value={editing.apiKey || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, apiKey: e.target.value })
+                }
+                placeholder="sk-..."
+              />
+            </Field>
+            <Field label={t('provider.models')}>
+              <input
+                className="input font-mono"
+                value={(editing as any).modelsText ?? (editing.models || []).join(', ')}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    ...({ modelsText: e.target.value } as any),
+                  })
+                }
+                placeholder="gpt-4o, gpt-4o-mini"
+              />
+            </Field>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={editing.enabled !== false}
+                onChange={(e) =>
+                  setEditing({ ...editing, enabled: e.target.checked })
+                }
+              />
+              {t('provider.enabled')}
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button className="btn-ghost" onClick={() => setEditing(null)}>
+                {t('provider.cancel')}
+              </button>
+              <button className="btn-primary" onClick={save}>
+                {t('provider.save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="label">{label}</div>
+      {children}
+    </div>
+  );
+}

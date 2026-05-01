@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.tauri.app/capabilities/2",
+  "identifier": "default",
+  "description": "Default capability for AI Gateway",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:default",
+    "shell:default",
+    "shell:allow-open"
+  ]
+}
