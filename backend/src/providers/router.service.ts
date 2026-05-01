@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { ConfigService, ProviderConfig } from '../config/config.service';
-import { LogService, LogEntry } from '../logs/log.service';
+import { LogService, LogEntry, LogAttempt } from '../logs/log.service';
 import { Transform } from 'stream';
 import type { Response as ExpressResponse } from 'express';
 
@@ -42,7 +42,7 @@ export class RouterService {
     if (all.length === 0) throw new Error('no providers configured');
 
     const start = Date.now();
-    const attempts: LogEntry['attempts'] = [];
+    const attempts: LogAttempt[] = [];
     let lastError: any;
 
     for (const p of all) {
@@ -50,7 +50,15 @@ export class RouterService {
       const model = pickModel(p, req.body);
       try {
         const res = await this.callProvider(p, req.format, req.body, model);
-        attempts.push({ provider: p.name, ok: true, status: res.status, ms: Date.now() - t0 });
+        const usage = extractUsage(p.type as Format, res.data);
+        attempts.push({
+          provider: p.name,
+          ok: true,
+          status: res.status,
+          ms: Date.now() - t0,
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+        });
         this.logs.push(makeLog(req, p.name, model, attempts, true, res.status, Date.now() - start));
         return { status: res.status, data: res.data, provider: p.name, model };
       } catch (err: any) {
@@ -78,14 +86,24 @@ export class RouterService {
     }
 
     const start = Date.now();
-    const attempts: LogEntry['attempts'] = [];
+    const attempts: LogAttempt[] = [];
+    let streamUsage: { input?: number; output?: number } | undefined;
 
     for (const p of all) {
       const t0 = Date.now();
       const model = pickModel(p, req.body);
       try {
-        await this.streamProvider(p, req.format, req.body, model, res);
-        attempts.push({ provider: p.name, ok: true, status: 200, ms: Date.now() - t0 });
+        await this.streamProvider(p, req.format, req.body, model, res, (usage) => {
+          streamUsage = usage;
+        });
+        attempts.push({
+          provider: p.name,
+          ok: true,
+          status: 200,
+          ms: Date.now() - t0,
+          inputTokens: streamUsage?.input,
+          outputTokens: streamUsage?.output,
+        });
         this.logs.push(makeLog(req, p.name, model, attempts, true, 200, Date.now() - start));
         return;
       } catch (err: any) {
@@ -150,6 +168,7 @@ export class RouterService {
     body: any,
     model: string,
     res: ExpressResponse,
+    onUsage?: (usage: { input?: number; output?: number }) => void,
   ): Promise<void> {
     const providerType = (p.type || 'openai') as Format;
     const norm = parseRequest(inputFormat, body);
@@ -183,7 +202,7 @@ export class RouterService {
       res.flushHeaders?.();
     }
 
-    const translator = new SSETranslator(providerType, inputFormat, model);
+    const translator = new SSETranslator(providerType, inputFormat, model, onUsage);
     upstream.data.pipe(translator).pipe(res);
 
     return new Promise<void>((resolve, reject) => {
@@ -231,11 +250,17 @@ function makeLog(
   req: RouteRequest,
   provider: string | undefined,
   model: string | undefined,
-  attempts: LogEntry['attempts'],
+  attempts: LogAttempt[],
   ok: boolean,
   status: number,
   ms: number,
+  inputTokens?: number,
+  outputTokens?: number,
 ): LogEntry {
+  // Calculate total tokens from attempts if not provided
+  const totalInput = inputTokens ?? attempts.reduce((sum, a) => sum + (a.inputTokens ?? 0), 0);
+  const totalOutput = outputTokens ?? attempts.reduce((sum, a) => sum + (a.outputTokens ?? 0), 0);
+
   return {
     id: 'l_' + Math.random().toString(36).slice(2, 10),
     ts: Date.now(),
@@ -246,6 +271,8 @@ function makeLog(
     ok,
     status,
     ms,
+    inputTokens: totalInput || undefined,
+    outputTokens: totalOutput || undefined,
   };
 }
 
@@ -504,14 +531,18 @@ class SSETranslator extends Transform {
   private finishedClient = false;
   private contentIndex = 0;
   private outputItemIndex = 0;
+  private usage: { input?: number; output?: number } | undefined;
+  private onUsage?: (usage: { input?: number; output?: number }) => void;
 
   constructor(
     private readonly providerType: Format,
     private readonly clientFmt: Format,
     private readonly model: string,
+    onUsage?: (usage: { input?: number; output?: number }) => void,
   ) {
     super();
     this.id = randomId(clientFmt);
+    this.onUsage = onUsage;
   }
 
   _transform(chunk: Buffer, _enc: BufferEncoding, cb: (err?: any) => void) {
@@ -699,6 +730,18 @@ class SSETranslator extends Transform {
     if (this.finishedClient) return;
     this.finishedClient = true;
     const fr = reason || 'stop';
+
+    // Capture usage for log
+    if (usage) {
+      this.usage = {
+        input: usage.prompt_tokens ?? usage.input_tokens ?? 0,
+        output: usage.completion_tokens ?? usage.output_tokens ?? 0,
+      };
+      if (this.onUsage && this.usage) {
+        this.onUsage(this.usage);
+      }
+    }
+
     if (this.clientFmt === 'openai') {
       const evt: any = {
         id: this.id, object: 'chat.completion.chunk', created: this.created, model: this.model,

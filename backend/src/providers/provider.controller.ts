@@ -15,11 +15,7 @@ export class ProviderController {
 
   @Get()
   list() {
-    // never leak api keys to UI in plaintext beyond a masked tail
-    return this.cfg.getProviders().map((p) => ({
-      ...p,
-      apiKey: maskKey(p.apiKey),
-    }));
+    return this.cfg.getProviders();
   }
 
   @Get('config')
@@ -54,8 +50,3 @@ export class ProviderController {
   }
 }
 
-function maskKey(k: string): string {
-  if (!k) return '';
-  if (k.length <= 8) return '*'.repeat(k.length);
-  return k.slice(0, 4) + '...' + k.slice(-4);
-}

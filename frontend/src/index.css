@@ -15,29 +15,57 @@ body {
     #0a0a0c;
 }
 
+/* Light theme */
+.light body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,0.05), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.03), transparent 60%),
+    #f5f5f7;
+}
+
 .card {
   @apply bg-surface border border-border rounded-2xl;
+}
+.light .card {
+  @apply bg-surface-light border-border-light rounded-2xl;
 }
 
 .btn {
   @apply inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium transition;
 }
+/* Primary — milky white background, black text (shadcn-inspired) */
 .btn-primary {
-  @apply btn bg-accent text-white hover:opacity-90;
+  @apply btn bg-[#fafafa] text-black border border-[#e5e5ea] hover:bg-white hover:shadow-sm;
 }
+.light .btn-primary {
+  @apply btn bg-[#fafafa] text-black border border-[#e5e5ea] hover:bg-white hover:shadow-sm;
+}
+/* Ghost / secondary — subtle, blends with surface */
 .btn-ghost {
-  @apply btn text-text/80 hover:bg-white/5 border border-border;
+  @apply btn bg-transparent text-text/80 border border-border hover:bg-white/5 hover:text-text;
 }
+.light .btn-ghost {
+  @apply btn bg-transparent text-text-light/80 border border-border-light hover:bg-black/[0.04] hover:text-text-light;
+}
+/* Danger — destructive action */
 .btn-danger {
-  @apply btn text-red-300 border border-red-500/30 hover:bg-red-500/10;
+  @apply btn bg-transparent text-red-300 border border-red-500/30 hover:bg-red-500/10 hover:text-red-200;
+}
+.light .btn-danger {
+  @apply btn bg-transparent text-red-600 border border-red-300/60 hover:bg-red-50 hover:border-red-400;
 }
 
 .input {
   @apply w-full bg-black/30 border border-border rounded-xl px-3 py-2 text-sm
          outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/20 placeholder:text-muted;
 }
+.light .input {
+  @apply w-full bg-white border border-border-light rounded-xl px-3 py-2 text-sm
+         outline-none focus:border-accent-light/60 focus:ring-2 focus:ring-accent-light/20 placeholder:text-muted-light;
+}
 
 .label { @apply text-xs text-muted uppercase tracking-wider; }
+.light .label { @apply text-xs text-muted-light uppercase tracking-wider; }
 
 .badge {
   @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border;
@@ -48,7 +76,30 @@ body {
 
 .table th { @apply text-left text-xs uppercase tracking-wider text-muted font-medium; }
 .table td, .table th { @apply px-3 py-2 border-b border-border align-top; }
+.light .table th { @apply text-left text-xs uppercase tracking-wider text-muted-light font-medium; }
+.light .table td, .table th { @apply px-3 py-2 border-b border-border-light align-top; }
+
+/* Header styles for light theme */
+.light header {
+  background-color: #ffffff;
+  border-bottom-color: #e5e5ea;
+}
+.light nav {
+  border-right-color: #e5e5ea;
+  background-color: #fafafa;
+}
+
+/* Sidebar background — slightly lighter than main area in dark mode */
+nav {
+  background-color: #131318;
+}
+
+/* Text colors for light theme */
+.light .text-text { @apply text-text-light; }
+.light .text-muted { @apply text-muted-light; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #1f1f24; border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: #2a2a30; }
+.light ::-webkit-scrollbar-thumb { background: #d1d1d6; border-radius: 999px; }
+.light ::-webkit-scrollbar-thumb:hover { background: #b1b1b6; }

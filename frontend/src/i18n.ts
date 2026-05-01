@@ -5,7 +5,7 @@ i18n.use(initReactI18next).init({
   resources: {
     en: {
       translation: {
-        appName: 'AI Gateway',
+        appName: 'OrchApi',
         tagline: 'Local unified AI proxy with auto routing & failover',
         nav: {
           providers: 'Providers',
@@ -38,10 +38,10 @@ i18n.use(initReactI18next).init({
           model: 'Model',
           status: 'Status',
           duration: 'Duration',
+          tokens: 'Tokens (In/Out)',
         },
         settings: {
-          tabAuth: 'Local Key',
-          tabApis: 'API Reference',
+          tabAuth: 'Local Config',
           tabPlay: 'Playground',
           localKey: 'Local API Key',
           localKeyHint: 'Used by clients calling http://localhost:{{port}}',
@@ -73,7 +73,7 @@ i18n.use(initReactI18next).init({
     },
     zh: {
       translation: {
-        appName: 'AI 网关',
+        appName: 'OrchApi',
         tagline: '本地统一 AI 代理 · 自动路由与故障转移',
         nav: {
           providers: '提供商',
@@ -106,10 +106,10 @@ i18n.use(initReactI18next).init({
           model: '模型',
           status: '状态',
           duration: '耗时',
+          tokens: 'Token (入/出)',
         },
         settings: {
-          tabAuth: '本地认证',
-          tabApis: '接口示例',
+          tabAuth: '本地配置',
           tabPlay: '调试台',
           localKey: '本地 API Key',
           localKeyHint: '客户端调用 http://localhost:{{port}} 时使用',

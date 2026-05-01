@@ -40,6 +40,7 @@ export default function LogsPage() {
                 <th>{t('logs.endpoint')}</th>
                 <th>{t('logs.provider')}</th>
                 <th>{t('logs.model')}</th>
+                <th>{t('logs.tokens')}</th>
                 <th>{t('logs.status')}</th>
                 <th>{t('logs.duration')}</th>
                 <th>{t('logs.attempts')}</th>
@@ -58,6 +59,9 @@ export default function LogsPage() {
                     <td className="font-mono text-xs">{l.endpoint}</td>
                     <td>{l.provider || '-'}</td>
                     <td className="font-mono text-xs">{l.model || '-'}</td>
+                    <td className="font-mono text-xs text-muted">
+                      {l.inputTokens || 0} / {l.outputTokens || 0}
+                    </td>
                     <td>
                       {l.ok ? (
                         <span className="badge-ok">{l.status}</span>
@@ -70,7 +74,7 @@ export default function LogsPage() {
                   </tr>
                   {open === l.id && (
                     <tr>
-                      <td colSpan={7} className="bg-black/30">
+                      <td colSpan={8} className="bg-black/30">
                         <div className="space-y-1 p-2">
                           {l.attempts.map((a: any, i: number) => (
                             <div
@@ -87,6 +91,9 @@ export default function LogsPage() {
                                 </span>
                               )}
                               <span className="text-muted">{a.ms}ms</span>
+                              <span className="text-muted">
+                                {a.inputTokens || 0} / {a.outputTokens || 0} tokens
+                              </span>
                               {a.error && (
                                 <span className="text-red-300/80 truncate">
                                   {a.error}

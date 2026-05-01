@@ -30573,3 +30573,4 @@
 /src-tauri/target/release/ai_gateway.pdb
 /src-tauri/target/.rustc_info.json
 /src-tauri/target/CACHEDIR.TAG
+/node_modules/

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, Protocol, PROTO_PATH, PROTO_LABEL, buildBody } from '../api';
 
-type Tab = 'auth' | 'apis' | 'play';
+type Tab = 'main' | 'play';
 
 export default function SettingsPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('auth');
+  const [tab, setTab] = useState<Tab>('main');
   const [key, setKey] = useState('');
   const [port, setPort] = useState(3000);
   const [origKey, setOrigKey] = useState('');
@@ -24,11 +24,8 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold tracking-tight">{t('nav.settings')}</h2>
         <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-border/60">
-          <TabBtn active={tab === 'auth'} onClick={() => setTab('auth')}>
+          <TabBtn active={tab === 'main'} onClick={() => setTab('main')}>
             {t('settings.tabAuth')}
-          </TabBtn>
-          <TabBtn active={tab === 'apis'} onClick={() => setTab('apis')}>
-            {t('settings.tabApis')}
           </TabBtn>
           <TabBtn active={tab === 'play'} onClick={() => setTab('play')}>
             {t('settings.tabPlay')}
@@ -36,16 +33,18 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {tab === 'auth' && (
-        <AuthPanel
-          k={key}
-          setK={setKey}
-          port={port}
-          dirty={key !== origKey}
-          onSaved={() => setOrigKey(key)}
-        />
+      {tab === 'main' && (
+        <div className="space-y-5">
+          <AuthPanel
+            k={key}
+            setK={setKey}
+            port={port}
+            dirty={key !== origKey}
+            onSaved={() => setOrigKey(key)}
+          />
+          <ApiReference k={key} port={port} />
+        </div>
       )}
-      {tab === 'apis' && <ApiReference k={key} port={port} />}
       {tab === 'play' && <Playground k={key} />}
     </div>
   );
@@ -60,12 +59,15 @@ function AuthPanel({
   const { t } = useTranslation();
   const [savedTick, setSavedTick] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const generate = () => {
+    setGenerating(true);
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     let out = 'sk-local-';
     for (let i = 0; i < 32; i++) out += chars[Math.floor(Math.random() * chars.length)];
     setK(out);
+    setTimeout(() => setGenerating(false), 500);
   };
 
   const copy = async () => {
@@ -95,7 +97,7 @@ function AuthPanel({
             spellCheck={false}
           />
           <IconBtn onClick={generate} title={t('settings.generate')}>
-            <DiceIcon />
+            {generating ? <SpinningRefreshIcon /> : <RefreshIcon />}
           </IconBtn>
           <IconBtn onClick={copy} title={t('settings.copy')}>
             {copied ? <CheckIcon /> : <CopyIcon />}
@@ -467,13 +469,20 @@ const CheckIcon = () => (
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
-const DiceIcon = () => (
+const RefreshIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="18" height="18" rx="3" />
-    <circle cx="8" cy="8" r="1" />
-    <circle cx="16" cy="8" r="1" />
-    <circle cx="8" cy="16" r="1" />
-    <circle cx="16" cy="16" r="1" />
-    <circle cx="12" cy="12" r="1" />
+    <path d="M21 2v6h-6" />
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+    <path d="M3 22v-6h6" />
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+  </svg>
+);
+
+const SpinningRefreshIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin">
+    <path d="M21 2v6h-6" />
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+    <path d="M3 22v-6h6" />
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
   </svg>
 );

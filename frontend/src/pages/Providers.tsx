@@ -12,6 +12,20 @@ const empty: Partial<Provider> = {
   type: 'openai',
 };
 
+// Helper function to get protocol color class
+function getProtocolColor(type: string | undefined) {
+  switch (type) {
+    case 'openai':
+      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+    case 'anthropic':
+      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+    case 'responses':
+      return 'bg-violet-500/10 text-violet-300 border-violet-500/30';
+    default:
+      return 'bg-white/5 border-border text-muted';
+  }
+}
+
 export default function ProvidersPage() {
   const { t } = useTranslation();
   const [list, setList] = useState<Provider[]>([]);
@@ -24,7 +38,7 @@ export default function ProvidersPage() {
 
   const save = async () => {
     if (!editing) return;
-    const payload = {
+    const payload: any = {
       ...editing,
       models:
         typeof (editing as any).modelsText === 'string'
@@ -34,9 +48,9 @@ export default function ProvidersPage() {
               .filter(Boolean)
           : editing.models,
     };
-    delete (payload as any).modelsText;
-    if (editing.id) await api.updateProvider(editing.id, payload as any);
-    else await api.createProvider(payload as any);
+    delete payload.modelsText;
+    if (editing.id) await api.updateProvider(editing.id, payload);
+    else await api.createProvider(payload);
     setEditing(null);
     reload();
   };
@@ -44,6 +58,11 @@ export default function ProvidersPage() {
   const del = async (id: string) => {
     if (!confirm(t('provider.confirmDelete'))) return;
     await api.deleteProvider(id);
+    reload();
+  };
+
+  const toggleEnabled = async (provider: Provider) => {
+    await api.updateProvider(provider.id, { enabled: !provider.enabled });
     reload();
   };
 
@@ -70,9 +89,8 @@ export default function ProvidersPage() {
                 <th>{t('provider.type')}</th>
                 <th>{t('provider.baseUrl')}</th>
                 <th>{t('provider.models')}</th>
-                <th>{t('provider.apiKey')}</th>
                 <th>{t('provider.enabled')}</th>
-                <th className="w-32"></th>
+                <th className="w-40"></th>
               </tr>
             </thead>
             <tbody>
@@ -81,35 +99,42 @@ export default function ProvidersPage() {
                   <td className="font-mono">{p.priority}</td>
                   <td>{p.name}</td>
                   <td>
-                    <span className="badge-muted">{p.type || 'openai'}</span>
+                    <span className={`badge ${getProtocolColor(p.type)}`}>{p.type || 'openai'}</span>
                   </td>
                   <td className="font-mono text-xs text-muted">{p.baseUrl}</td>
                   <td className="text-xs">{(p.models || []).join(', ')}</td>
-                  <td className="font-mono text-xs text-muted">{p.apiKey}</td>
                   <td>
-                    {p.enabled !== false ? (
-                      <span className="badge-ok">on</span>
-                    ) : (
-                      <span className="badge-fail">off</span>
-                    )}
-                  </td>
-                  <td className="text-right space-x-2">
                     <button
-                      className="btn-ghost"
-                      onClick={() =>
-                        setEditing({
-                          ...p,
-                          // raw key isn't returned; let user re-enter or leave masked
-                          apiKey: '',
-                          ...({ modelsText: (p.models || []).join(', ') } as any),
-                        })
-                      }
+                      onClick={() => toggleEnabled(p)}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        p.enabled !== false ? 'bg-accent' : 'bg-muted/30'
+                      }`}
                     >
-                      {t('provider.edit')}
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          p.enabled !== false ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
                     </button>
-                    <button className="btn-danger" onClick={() => del(p.id)}>
-                      {t('provider.delete')}
-                    </button>
+                  </td>
+                  <td className="text-right">
+                    <div className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <button
+                        className="btn-ghost"
+                        onClick={() =>
+                          setEditing({
+                            ...p,
+                            apiKey: p.apiKey || '',
+                            ...({ modelsText: (p.models || []).join(', ') } as any),
+                          })
+                        }
+                      >
+                        {t('provider.edit')}
+                      </button>
+                      <button className="btn-danger" onClick={() => del(p.id)}>
+                        {t('provider.delete')}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -137,20 +162,30 @@ export default function ProvidersPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('provider.type')}>
-                <select
-                  className="input"
-                  value={editing.type || 'openai'}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      type: e.target.value as 'openai' | 'anthropic' | 'responses',
-                    })
-                  }
-                >
-                  <option value="openai">openai · /chat/completions</option>
-                  <option value="anthropic">anthropic · /messages</option>
-                  <option value="responses">responses · /responses</option>
-                </select>
+                <div className="relative">
+                  <select
+                    className="input appearance-none pr-10"
+                    value={editing.type || 'openai'}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        type: e.target.value as 'openai' | 'anthropic' | 'responses',
+                      })
+                    }
+                  >
+                    <option value="openai">openai · /chat/completions</option>
+                    <option value="anthropic">anthropic · /messages</option>
+                    <option value="responses">responses · /responses</option>
+                  </select>
+                  <svg
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
               </Field>
               <Field label={t('provider.priority')}>
                 <input
@@ -179,7 +214,7 @@ export default function ProvidersPage() {
             </Field>
             <Field label={t('provider.apiKey')}>
               <input
-                type="password"
+                type="text"
                 className="input font-mono"
                 value={editing.apiKey || ''}
                 onChange={(e) =>
