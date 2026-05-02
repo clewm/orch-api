@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { api } from './api';
+import Overview from './pages/Overview';
 import Providers from './pages/Providers';
 import Logs from './pages/Logs';
-import Settings from './pages/Settings';
+import ApiKey from './pages/ApiKey';
+import SystemSettings from './pages/SystemSettings';
+import ModelGroups from './pages/ModelGroups';
 
-type Tab = 'providers' | 'logs' | 'settings';
+type Tab = 'overview' | 'modelGroups' | 'providers' | 'logs' | 'apiKey' | 'settings';
 
 const CHANGELOG_CONTENT = `
 ## Changelog
@@ -24,45 +28,38 @@ const CHANGELOG_CONTENT = `
 
 export default function App() {
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState<Tab>('providers');
-  const [isDark, setIsDark] = useState(true);
+  const [tab, setTab] = useState<Tab>('overview');
   const [showChangelog, setShowChangelog] = useState(false);
   const [showWechat, setShowWechat] = useState(false);
+  const [proxyEnabled, setProxyEnabled] = useState(false);
+  const [groupCount, setGroupCount] = useState(0);
+  const [providerCount, setProviderCount] = useState(0);
+
+  // 加载代理状态
+  useEffect(() => {
+    api.getProxyStatus().then(res => {
+      setProxyEnabled(res.enabled);
+    }).catch(console.error);
+
+    // 加载数量
+    Promise.all([
+      api.listModelGroups().then(groups => setGroupCount(groups.length)).catch(() => {}),
+      api.listProviders().then(providers => setProviderCount(providers.length)).catch(() => {}),
+    ]);
+  }, []);
+
+  // 刷新数量
+  const refreshCounts = useCallback(() => {
+    Promise.all([
+      api.listModelGroups().then(groups => setGroupCount(groups.length)).catch(() => {}),
+      api.listProviders().then(providers => setProviderCount(providers.length)).catch(() => {}),
+    ]);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = i18n.language;
-    // Load theme preference
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-      setIsDark(false);
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-    } else {
-      setIsDark(true);
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-    }
+    document.documentElement.classList.add('dark');
   }, [i18n.language]);
-
-  const toggleTheme = () => {
-    const newIsDark = !isDark;
-    setIsDark(newIsDark);
-    if (newIsDark) {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-      localStorage.setItem('theme', 'light');
-    }
-  };
-
-  const toggleLang = () => {
-    const next = i18n.language === 'zh' ? 'en' : 'zh';
-    i18n.changeLanguage(next);
-    localStorage.setItem('lang', next);
-  };
 
   return (
     <div className="min-h-full flex flex-col">
@@ -80,28 +77,56 @@ export default function App() {
             <div className="text-xs text-muted">{t('tagline')}</div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={toggleLang} className="btn-ghost ml-2">
-            {i18n.language === 'zh' ? 'EN' : '中文'}
-          </button>
+        <div className="flex items-center gap-3">
+          {/* Proxy Toggle Switch */}
+          <div className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${proxyEnabled ? 'bg-emerald-500' : 'bg-neutral-600'}`} />
+            <span className="text-xs text-muted">{t('proxy.label')}</span>
+            <button
+              onClick={async () => {
+                const newEnabled = !proxyEnabled;
+                try {
+                  await api.setProxyStatus(newEnabled);
+                  setProxyEnabled(newEnabled);
+                } catch (e) {
+                  console.error('Failed to toggle proxy:', e);
+                }
+              }}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                proxyEnabled ? 'bg-emerald-500' : 'bg-neutral-700'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                  proxyEnabled ? 'translate-x-6 bg-white' : 'translate-x-1 bg-neutral-400'
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
         <nav className="w-56 border-r border-border/60 p-4 flex flex-col">
           <div className="space-y-1">
+            <NavItem active={tab === 'overview'} onClick={() => setTab('overview')}>
+              {t('nav.overview')}
+            </NavItem>
+            <NavItem active={tab === 'modelGroups'} onClick={() => setTab('modelGroups')}>
+              {t('nav.modelGroups')} <span className="text-muted/50 ml-1">({groupCount})</span>
+            </NavItem>
             <NavItem active={tab === 'providers'} onClick={() => setTab('providers')}>
-              {t('nav.providers')}
+              {t('nav.providers')} <span className="text-muted/50 ml-1">({providerCount})</span>
             </NavItem>
             <NavItem active={tab === 'logs'} onClick={() => setTab('logs')}>
               {t('nav.logs')}
             </NavItem>
+            <NavItem active={tab === 'apiKey'} onClick={() => setTab('apiKey')}>
+              API Key
+            </NavItem>
             <NavItem active={tab === 'settings'} onClick={() => setTab('settings')}>
               {t('nav.settings')}
             </NavItem>
-            <div className="pt-6 px-3 text-xs text-muted leading-relaxed">
-              {t('endpoints.note')}
-            </div>
           </div>
 
           {/* Footer links */}
@@ -129,7 +154,7 @@ export default function App() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
-                联系作者
+                {t('contact.title')}
               </button>
               {showWechat && (
                 <div className="absolute bottom-full left-0 mb-2 p-3 bg-surface-light border border-border-light rounded-xl shadow-lg z-50">
@@ -155,9 +180,12 @@ export default function App() {
           </div>
         </nav>
         <main className="flex-1 overflow-auto p-8">
+          {tab === 'overview' && <Overview />}
+          {tab === 'modelGroups' && <ModelGroups />}
           {tab === 'providers' && <Providers />}
           {tab === 'logs' && <Logs />}
-          {tab === 'settings' && <Settings />}
+          {tab === 'apiKey' && <ApiKey />}
+          {tab === 'settings' && <SystemSettings />}
         </main>
       </div>
 
@@ -199,12 +227,7 @@ function NavItem({
   return (
     <button
       onClick={onClick}
-      className={
-        'w-full text-left px-3 py-2 rounded-xl text-sm transition ' +
-        (active
-          ? 'bg-white/5 text-text border border-border'
-          : 'text-muted hover:text-text hover:bg-white/[0.03]')
-      }
+      className={`w-full text-left px-3 py-2 rounded-xl text-sm transition ${active ? 'nav-item-active' : 'nav-item'}`}
     >
       {children}
     </button>

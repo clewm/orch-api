@@ -5,8 +5,8 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: {
-    port: 1420,
-    strictPort: true,
+    port: 5173,
+    strictPort: false,
     proxy: {
       '/v1': 'http://127.0.0.1:3000',
       '/admin': 'http://127.0.0.1:3000',

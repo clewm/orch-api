@@ -9,97 +9,333 @@
 html, body, #root { height: 100%; }
 body {
   font-feature-settings: 'cv11', 'ss01';
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,0.08), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.06), transparent 60%),
-    #0a0a0c;
+  background: #0a0a0c;
 }
 
-/* Light theme */
-.light body {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,0.05), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.03), transparent 60%),
-    #f5f5f7;
-}
-
+/* Card */
 .card {
   @apply bg-surface border border-border rounded-2xl;
 }
-.light .card {
-  @apply bg-surface-light border-border-light rounded-2xl;
-}
 
+/* Button - Primary */
 .btn {
   @apply inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium transition;
 }
-/* Primary — milky white background, black text (shadcn-inspired) */
 .btn-primary {
-  @apply btn bg-[#fafafa] text-black border border-[#e5e5ea] hover:bg-white hover:shadow-sm;
+  @apply btn bg-neutral-800 text-white border border-neutral-700 hover:bg-neutral-700 hover:shadow-sm;
 }
-.light .btn-primary {
-  @apply btn bg-[#fafafa] text-black border border-[#e5e5ea] hover:bg-white hover:shadow-sm;
-}
-/* Ghost / secondary — subtle, blends with surface */
+
+/* Button - Ghost */
 .btn-ghost {
-  @apply btn bg-transparent text-text/80 border border-border hover:bg-white/5 hover:text-text;
+  @apply btn bg-transparent text-neutral-400 border border-border hover:bg-white/5 hover:text-neutral-200;
 }
-.light .btn-ghost {
-  @apply btn bg-transparent text-text-light/80 border border-border-light hover:bg-black/[0.04] hover:text-text-light;
-}
-/* Danger — destructive action */
+
+/* Button - Danger */
 .btn-danger {
-  @apply btn bg-transparent text-red-300 border border-red-500/30 hover:bg-red-500/10 hover:text-red-200;
-}
-.light .btn-danger {
-  @apply btn bg-transparent text-red-600 border border-red-300/60 hover:bg-red-50 hover:border-red-400;
+  @apply btn bg-transparent text-red-400 border border-red-500/30 hover:bg-red-500/10 hover:text-red-200;
 }
 
+/* Input */
 .input {
-  @apply w-full bg-black/30 border border-border rounded-xl px-3 py-2 text-sm
-         outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/20 placeholder:text-muted;
-}
-.light .input {
-  @apply w-full bg-white border border-border-light rounded-xl px-3 py-2 text-sm
-         outline-none focus:border-accent-light/60 focus:ring-2 focus:ring-accent-light/20 placeholder:text-muted-light;
+  @apply w-full bg-neutral-900 border border-neutral-700 text-neutral-200 rounded-xl px-3 py-2 text-sm
+         outline-none focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500/20 placeholder:text-neutral-500;
 }
 
-.label { @apply text-xs text-muted uppercase tracking-wider; }
-.light .label { @apply text-xs text-muted-light uppercase tracking-wider; }
+/* Label */
+.label { @apply text-xs text-neutral-500 uppercase tracking-wider; }
 
+/* Badge */
 .badge {
   @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border;
 }
-.badge-ok { @apply badge bg-emerald-500/10 border-emerald-500/30 text-emerald-300; }
-.badge-fail { @apply badge bg-red-500/10 border-red-500/30 text-red-300; }
-.badge-muted { @apply badge bg-white/5 border-border text-muted; }
+.badge-ok { @apply badge bg-neutral-800 text-neutral-200 border-neutral-700; }
+.badge-fail { @apply badge bg-red-500/20 text-red-300 border-red-500/30; }
+.badge-muted { @apply badge bg-neutral-800 border-border text-neutral-500; }
+.badge-active { @apply badge bg-neutral-700 border-neutral-600 text-neutral-200; }
 
-.table th { @apply text-left text-xs uppercase tracking-wider text-muted font-medium; }
-.table td, .table th { @apply px-3 py-2 border-b border-border align-top; }
-.light .table th { @apply text-left text-xs uppercase tracking-wider text-muted-light font-medium; }
-.light .table td, .table th { @apply px-3 py-2 border-b border-border-light align-top; }
-
-/* Header styles for light theme */
-.light header {
-  background-color: #ffffff;
-  border-bottom-color: #e5e5ea;
+/* Table */
+.table th { @apply text-left text-xs uppercase tracking-wider text-neutral-500 font-medium; }
+.table td, .table th { @apply px-3 py-2 border-b border-neutral-800 align-middle; }
+.table tbody tr:hover td {
+  background: rgba(255,255,255,0.03) !important;
 }
-.light nav {
-  border-right-color: #e5e5ea;
-  background-color: #fafafa;
+.table tbody tr:hover {
+  background: rgba(255,255,255,0.03) !important;
 }
 
-/* Sidebar background — slightly lighter than main area in dark mode */
+/* Header */
+header {
+  background-color: rgba(10, 10, 12, 0.85);
+  @apply border-border;
+  backdrop-filter: blur(12px);
+}
+
+/* Sidebar */
 nav {
   background-color: #131318;
+  @apply text-neutral-500 border-r border-border;
 }
 
-/* Text colors for light theme */
-.light .text-text { @apply text-text-light; }
-.light .text-muted { @apply text-muted-light; }
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2a2a30; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a40; }
 
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #1f1f24; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #2a2a30; }
-.light ::-webkit-scrollbar-thumb { background: #d1d1d6; border-radius: 999px; }
-.light ::-webkit-scrollbar-thumb:hover { background: #b1b1b6; }
+/* Animations */
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.animate-slide-in {
+  animation: slideIn 0.25s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Nav item */
+.nav-item {
+  @apply text-neutral-500 hover:text-neutral-300 hover:bg-white/[0.05];
+}
+
+.nav-item-active {
+  @apply bg-neutral-800 text-white border border-neutral-700;
+}
+
+/* API Key code blocks */
+.code-block {
+  @apply bg-neutral-900 text-neutral-300;
+}
+.code-copy-btn {
+  @apply bg-neutral-800 border border-neutral-700 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700;
+}
+.code-tabs {
+  @apply bg-neutral-800 border border-neutral-700;
+}
+.code-tab-active {
+  @apply bg-neutral-700 text-white;
+}
+.code-tab-inactive {
+  @apply text-neutral-500 hover:text-neutral-300;
+}
+.proto-badge {
+  @apply bg-neutral-700 text-neutral-200 border-neutral-600;
+}
+.proto-card-header {
+  @apply border-neutral-700;
+}
+.playground-tab {
+  @apply bg-neutral-800 border border-neutral-700;
+}
+.playground-tab-active {
+  @apply bg-neutral-700 text-white;
+}
+.playground-tab-inactive {
+  @apply text-neutral-500 hover:text-neutral-300;
+}
+.raw-output {
+  @apply border-neutral-700;
+}
+.raw-line {
+  @apply border-neutral-800 text-neutral-400;
+}
+
+/* API Key Page Tab */
+.api-tab-container {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.api-tab-active {
+  background: rgba(255,255,255,0.15);
+  color: #e0e0e8;
+}
+.api-tab-inactive {
+  color: #8a8a95;
+}
+.api-tab-inactive:hover {
+  color: #a0a0a8;
+}
+
+/* Table row hover */
+.provider-row:hover {
+  background: rgba(255,255,255,0.03) !important;
+}
+.table tbody tr:hover td {
+  background: transparent !important;
+}
+
+/* Overview page nodes */
+.overview-node-active {
+  background: linear-gradient(145deg, rgba(35, 35, 45, 0.95) 0%, rgba(28, 28, 38, 0.95) 100%);
+  border: 1px solid rgba(75, 75, 90, 0.5);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.overview-node-inactive {
+  background: linear-gradient(145deg, rgba(30, 30, 40, 0.85) 0%, rgba(25, 25, 35, 0.85) 100%);
+  border: 1px dashed rgba(80, 80, 100, 0.4);
+}
+.overview-node-icon {
+  color: rgba(170, 170, 185, 0.95);
+}
+.overview-node-label {
+  color: rgba(225, 225, 235, 0.95);
+}
+.overview-node-sublabel {
+  color: rgba(140, 140, 155, 0.85);
+}
+
+/* Status indicator */
+.status-indicator {
+  box-shadow: 0 0 0 2px rgba(10, 10, 12, 0.8);
+}
+
+/* Overview container */
+.overview-container {
+  background: linear-gradient(145deg, rgba(18, 18, 24, 0.98) 0%, rgba(12, 12, 18, 0.99) 100%);
+  border: 1px solid rgba(45, 45, 55, 0.5);
+}
+
+/* Overview grid */
+.overview-grid {
+  background-image:
+    linear-gradient(rgba(80, 80, 90, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 80, 90, 0.08) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* Empty state */
+.overview-empty-icon {
+  background: rgba(40, 40, 50, 0.6);
+  color: rgba(120, 120, 130, 0.8);
+}
+.overview-empty-text {
+  color: rgba(130, 130, 145, 0.9);
+}
+
+/* Connection lines */
+.connection-line-color {
+  background: rgba(100, 100, 120, 0.5);
+}
+
+/* Node info panel */
+.node-info-panel {
+  background: #111115;
+  border-left: 1px solid rgba(70, 70, 85, 0.6);
+}
+.node-info-header {
+  border-color: rgba(60, 60, 75, 0.5);
+}
+.node-info-section-title {
+  color: rgba(130, 130, 145, 0.9);
+}
+.node-info-content {
+  background: rgba(30, 30, 40, 0.6);
+  border-color: rgba(60, 60, 70, 0.3);
+}
+.node-info-divider {
+  border-color: rgba(50, 50, 60, 0.4);
+}
+.node-info-label {
+  color: rgba(130, 130, 145, 0.8);
+}
+.node-info-value {
+  color: rgba(220, 220, 230, 0.9);
+}
+
+/* System Settings Page */
+.page-title {
+  color: rgba(230, 230, 238, 0.95);
+}
+.section-title {
+  color: rgba(160, 160, 172, 0.9);
+}
+.form-label-group {
+  color: rgba(176, 176, 188, 0.9);
+}
+.form-label {
+  color: rgba(176, 176, 188, 0.9);
+  transition: color 0.15s;
+}
+.form-label-group:hover .form-label {
+  color: rgba(200, 200, 212, 0.95);
+}
+.hint-text {
+  color: rgba(106, 106, 117, 0.9);
+  font-size: 0.75rem;
+}
+.save-feedback {
+  color: rgba(160, 160, 172, 0.9);
+  font-size: 0.875rem;
+}
+
+/* Modal overlay */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Model Groups Page */
+.model-group-card {
+  background: rgba(20, 20, 25, 0.9);
+  border-color: rgba(50, 50, 60, 0.5);
+}
+.model-group-header {
+  border-color: rgba(50, 50, 60, 0.4);
+}
+.provider-select-panel {
+  background: rgba(25, 25, 35, 0.98);
+  border-color: rgba(60, 60, 70, 0.5);
+}
+.provider-row-edit {
+  background: rgba(30, 30, 40, 0.6);
+  border-color: rgba(50, 50, 60, 0.3);
+}
+
+/* Logs Page */
+.logs-container {
+  background: rgba(18, 18, 22, 0.95);
+  border-color: rgba(50, 50, 60, 0.4);
+}
+
+/* Provider badge */
+.provider-badge {
+  background: rgba(30, 30, 40, 0.7);
+  color: rgba(200, 200, 210, 0.9);
+  border-color: rgba(60, 60, 70, 0.4);
+}
+
+/* Toggle switch */
+.toggle-enabled {
+  background: rgba(50, 50, 60, 0.8);
+}
+.toggle-disabled {
+  background: rgba(30, 30, 40, 0.6);
+}
+
+/* Weight bar */
+.weight-bar-bg {
+  background: rgba(40, 40, 50, 0.6);
+}
+.weight-bar-primary {
+  background: rgba(255, 255, 255, 0.7);
+}
+.weight-bar-backup {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* Help tips */
+.help-tips {
+  background: rgba(30, 30, 40, 0.5);
+  border-color: rgba(50, 50, 60, 0.3);
+}

@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/i18n.ts","./src/main.tsx","./src/pages/logs.tsx","./src/pages/providers.tsx","./src/pages/settings.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/api.ts","./src/i18n.ts","./src/main.tsx","./src/pages/logs.tsx","./src/pages/modelgroups.tsx","./src/pages/providers.tsx","./src/pages/settings.tsx","./src/pages/components/weightbar.tsx","./src/ui/index.tsx"],"version":"5.9.3"}

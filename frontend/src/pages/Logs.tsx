@@ -30,7 +30,7 @@ export default function LogsPage() {
       </div>
 
       {logs.length === 0 ? (
-        <div className="card p-10 text-center text-muted">{t('logs.empty')}</div>
+        <div className="card p-10 text-center text-neutral-400">{t('logs.empty')}</div>
       ) : (
         <div className="card overflow-hidden">
           <table className="table w-full text-sm">
@@ -50,16 +50,16 @@ export default function LogsPage() {
               {logs.map((l) => (
                 <Fragment key={l.id}>
                   <tr
-                    className="hover:bg-white/[0.02] cursor-pointer"
+                    className="hover:bg-neutral-50 cursor-pointer"
                     onClick={() => setOpen(open === l.id ? null : l.id)}
                   >
-                    <td className="text-xs text-muted whitespace-nowrap">
+                    <td className="text-xs text-neutral-400 whitespace-nowrap">
                       {new Date(l.ts).toLocaleTimeString()}
                     </td>
                     <td className="font-mono text-xs">{l.endpoint}</td>
                     <td>{l.provider || '-'}</td>
                     <td className="font-mono text-xs">{l.model || '-'}</td>
-                    <td className="font-mono text-xs text-muted">
+                    <td className="font-mono text-xs text-neutral-400">
                       {l.inputTokens || 0} / {l.outputTokens || 0}
                     </td>
                     <td>
@@ -90,12 +90,12 @@ export default function LogsPage() {
                                   {a.status || 'err'}
                                 </span>
                               )}
-                              <span className="text-muted">{a.ms}ms</span>
-                              <span className="text-muted">
+                              <span className="text-neutral-400">{a.ms}ms</span>
+                              <span className="text-neutral-400">
                                 {a.inputTokens || 0} / {a.outputTokens || 0} tokens
                               </span>
                               {a.error && (
-                                <span className="text-red-300/80 truncate">
+                                <span className="text-red-500 truncate">
                                   {a.error}
                                 </span>
                               )}

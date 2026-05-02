@@ -15,16 +15,65 @@ export interface ProviderConfig {
   type?: 'openai' | 'anthropic' | 'responses';
 }
 
+/** 模型组配置 */
+export interface ModelGroupConfig {
+  id: string;
+  name: string;
+  /** 绑定的虚拟模型名称（用于路由匹配） */
+  virtualModel: string;
+  /** 描述 */
+  description?: string;
+}
+
+/** Provider 在模型组中的配置 */
+export interface GroupProviderConfig {
+  id: string;
+  groupId: string;
+  providerId: string;
+  /** primary | backup */
+  type: 'primary' | 'backup';
+  /** 权重 (0-100) */
+  weight: number;
+  enabled?: boolean;
+}
+
 export interface AppConfig {
   localApiKey: string;
   port: number;
   providers: ProviderConfig[];
+  modelGroups: ModelGroupConfig[];
+  groupProviders: GroupProviderConfig[];
+  /** 全局代理开关，默认关闭 */
+  proxyEnabled: boolean;
+  /** 系统配置 */
+  systemConfig: SystemConfig;
 }
+
+/** 系统配置 */
+export interface SystemConfig {
+  logStoragePath: string;
+  configStoragePath: string;
+  publicUrl: string;
+  language: string;
+  theme: string;
+}
+
+const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
+  logStoragePath: '',
+  configStoragePath: '',
+  publicUrl: '',
+  language: 'zh',
+  theme: 'dark',
+};
 
 const DEFAULT: AppConfig = {
   localApiKey: 'local-key-123',
   port: 3000,
   providers: [],
+  modelGroups: [],
+  groupProviders: [],
+  proxyEnabled: false,
+  systemConfig: DEFAULT_SYSTEM_CONFIG,
 };
 
 @Injectable()
@@ -110,6 +159,130 @@ export class ConfigService implements OnModuleInit {
   removeProvider(id: string) {
     this.cfg.providers = (this.cfg.providers || []).filter((p) => p.id !== id);
     this.save();
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // Model Group 管理
+  // ════════════════════════════════════════════════════════════════
+
+  getModelGroups(): ModelGroupConfig[] {
+    return [...(this.cfg.modelGroups || [])];
+  }
+
+  getModelGroup(id: string): ModelGroupConfig | undefined {
+    return this.cfg.modelGroups?.find(g => g.id === id);
+  }
+
+  getModelGroupByVirtualModel(virtualModel: string): ModelGroupConfig | undefined {
+    return this.cfg.modelGroups?.find(g => g.virtualModel === virtualModel);
+  }
+
+  upsertModelGroup(p: Partial<ModelGroupConfig> & { id?: string }): ModelGroupConfig {
+    const list = this.cfg.modelGroups || [];
+    if (p.id) {
+      const idx = list.findIndex((x) => x.id === p.id);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...p } as ModelGroupConfig;
+        this.cfg.modelGroups = list;
+        this.save();
+        return list[idx];
+      }
+    }
+    const created: ModelGroupConfig = {
+      id: p.id || 'grp_' + Math.random().toString(36).slice(2, 10),
+      name: p.name || 'unnamed',
+      virtualModel: p.virtualModel || p.name?.toLowerCase().replace(/\s+/g, '-') || '',
+      description: p.description,
+    };
+    list.push(created);
+    this.cfg.modelGroups = list;
+    this.save();
+    return created;
+  }
+
+  removeModelGroup(id: string) {
+    this.cfg.modelGroups = (this.cfg.modelGroups || []).filter((g) => g.id !== id);
+    // 同时删除该组关联的 providers
+    this.cfg.groupProviders = (this.cfg.groupProviders || []).filter((gp) => gp.groupId !== id);
+    this.save();
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // Group Provider 管理
+  // ════════════════════════════════════════════════════════════════
+
+  getGroupProviders(groupId: string): GroupProviderConfig[] {
+    return (this.cfg.groupProviders || []).filter(gp => gp.groupId === groupId);
+  }
+
+  getAllGroupProviders(): GroupProviderConfig[] {
+    return [...(this.cfg.groupProviders || [])];
+  }
+
+  upsertGroupProvider(p: Partial<GroupProviderConfig> & { id?: string }): GroupProviderConfig {
+    const list = this.cfg.groupProviders || [];
+    if (p.id) {
+      const idx = list.findIndex((x) => x.id === p.id);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...p } as GroupProviderConfig;
+        this.cfg.groupProviders = list;
+        this.save();
+        return list[idx];
+      }
+    }
+    const created: GroupProviderConfig = {
+      id: p.id || 'gp_' + Math.random().toString(36).slice(2, 10),
+      groupId: p.groupId || '',
+      providerId: p.providerId || '',
+      type: p.type || 'primary',
+      weight: p.weight ?? 50,
+      enabled: p.enabled ?? true,
+    };
+    list.push(created);
+    this.cfg.groupProviders = list;
+    this.save();
+    return created;
+  }
+
+  removeGroupProvider(id: string) {
+    this.cfg.groupProviders = (this.cfg.groupProviders || []).filter((gp) => gp.id !== id);
+    this.save();
+  }
+
+  /** 获取模型组对应的完整 Provider 配置列表 */
+  getGroupProvidersWithConfigs(groupId: string): (GroupProviderConfig & { provider?: ProviderConfig })[] {
+    const gps = this.getGroupProviders(groupId);
+    return gps.map(gp => ({
+      ...gp,
+      provider: this.cfg.providers?.find(p => p.id === gp.providerId),
+    }));
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 代理控制
+  // ════════════════════════════════════════════════════════════════
+
+  isProxyEnabled(): boolean {
+    return this.cfg.proxyEnabled ?? false;
+  }
+
+  setProxyEnabled(enabled: boolean): void {
+    this.cfg.proxyEnabled = enabled;
+    this.save();
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 系统配置管理
+  // ════════════════════════════════════════════════════════════════
+
+  getSystemConfig(): SystemConfig {
+    return { ...this.cfg.systemConfig };
+  }
+
+  saveSystemConfig(partial: Partial<SystemConfig>): SystemConfig {
+    this.cfg.systemConfig = { ...this.cfg.systemConfig, ...partial };
+    this.save();
+    return this.getSystemConfig();
   }
 }
 

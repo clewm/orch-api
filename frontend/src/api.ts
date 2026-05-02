@@ -8,6 +8,20 @@ async function j<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+// Get base URL: publicUrl from system config, or fallback to localhost
+export function getBaseUrl(): string {
+  const publicUrl = localStorage.getItem('publicUrl');
+  if (publicUrl) return publicUrl;
+  return `http://localhost:3000`;
+}
+
+// Get API base URL for direct calls (not admin endpoints)
+export function getApiBaseUrl(): string {
+  const base = getBaseUrl();
+  // Remove trailing slash if present
+  return base.endsWith('/') ? base.slice(0, -1) : base;
+}
+
 export type Protocol = 'openai' | 'anthropic' | 'responses';
 
 export interface Provider {
@@ -19,6 +33,43 @@ export interface Provider {
   priority: number;
   enabled?: boolean;
   type?: Protocol;
+}
+
+// ──────────────── Model Group Types ────────────────
+
+export interface ModelGroup {
+  id: string;
+  name: string;
+  virtualModel: string;
+  description?: string;
+}
+
+export interface GroupProvider {
+  id: string;
+  groupId: string;
+  providerId: string;
+  type: 'primary' | 'backup';
+  weight: number;
+  enabled?: boolean;
+  provider?: Provider;
+}
+
+export interface ModelGroupDetail extends ModelGroup {
+  providers: GroupProvider[];
+}
+
+// ──────────────── Proxy Status ────────────────
+
+export interface ProxyStatus {
+  enabled: boolean;
+}
+
+export interface SystemConfig {
+  logStoragePath: string;
+  configStoragePath: string;
+  publicUrl: string;
+  language: string;
+  theme: string;
 }
 
 export const PROTO_PATH: Record<Protocol, string> = {
@@ -63,13 +114,56 @@ export const api = {
   /** Non-streaming call: returns the raw HTTP response text + status. */
   call: async (proto: Protocol, prompt: string, key: string) => {
     const body = buildBody(proto, prompt, false);
-    const r = await fetch(PROTO_PATH[proto], {
+    const baseUrl = getApiBaseUrl();
+    const r = await fetch(`${baseUrl}${PROTO_PATH[proto]}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify(body),
     });
     return { status: r.status, body: await r.text() };
   },
+
+  // ──────────────── Model Groups ────────────────
+
+  listModelGroups: () => j<ModelGroup[]>('/admin/model-groups'),
+
+  getModelGroup: (id: string) => j<ModelGroupDetail>(`/admin/model-groups/${id}`),
+
+  createModelGroup: (g: Partial<ModelGroup>) =>
+    j<ModelGroup>('/admin/model-groups', { method: 'POST', body: JSON.stringify(g) }),
+
+  updateModelGroup: (id: string, g: Partial<ModelGroup>) =>
+    j<ModelGroup>(`/admin/model-groups/${id}`, { method: 'PUT', body: JSON.stringify(g) }),
+
+  deleteModelGroup: (id: string) =>
+    j(`/admin/model-groups/${id}`, { method: 'DELETE' }),
+
+  listGroupProviders: (id: string) => j<GroupProvider[]>(`/admin/model-groups/${id}/providers`),
+
+  addGroupProvider: (gp: Partial<GroupProvider>) =>
+    j<GroupProvider>('/admin/model-groups/providers', { method: 'POST', body: JSON.stringify(gp) }),
+
+  updateGroupProvider: (id: string, gp: Partial<GroupProvider>) =>
+    j<GroupProvider>(`/admin/model-groups/providers/${id}`, { method: 'PUT', body: JSON.stringify(gp) }),
+
+  deleteGroupProvider: (id: string) =>
+    j(`/admin/model-groups/providers/${id}`, { method: 'DELETE' }),
+
+  getRoutePreview: (model: string) => j<any>(`/admin/model-groups/route/preview?model=${encodeURIComponent(model)}`),
+
+  // ──────────────── Proxy Status ────────────────
+
+  getProxyStatus: () => j<ProxyStatus>('/admin/proxy-status'),
+
+  setProxyStatus: (enabled: boolean) =>
+    j<ProxyStatus>('/admin/proxy-status', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+
+  // ──────────────── System Config ────────────────
+
+  getSystemConfig: () => j<SystemConfig>('/admin/system-config'),
+
+  saveSystemConfig: (config: Partial<SystemConfig>) =>
+    j('/admin/system-config', { method: 'PUT', body: JSON.stringify(config) }),
 
   /**
    * Streaming call: invokes onChunk for each SSE event payload.
@@ -87,8 +181,9 @@ export const api = {
   ) => {
     const body = buildBody(proto, prompt, true);
     const ctrl = new AbortController();
+    const baseUrl = getApiBaseUrl();
 
-    fetch(PROTO_PATH[proto], {
+    fetch(`${baseUrl}${PROTO_PATH[proto]}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify(body),

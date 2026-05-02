@@ -14,16 +14,7 @@ const empty: Partial<Provider> = {
 
 // Helper function to get protocol color class
 function getProtocolColor(type: string | undefined) {
-  switch (type) {
-    case 'openai':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
-    case 'anthropic':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
-    case 'responses':
-      return 'bg-violet-500/10 text-violet-300 border-violet-500/30';
-    default:
-      return 'bg-white/5 border-border text-muted';
-  }
+  return 'bg-neutral-700 text-neutral-300 border-neutral-600';
 }
 
 export default function ProvidersPage() {
@@ -69,7 +60,9 @@ export default function ProvidersPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold tracking-tight">{t('nav.providers')}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">
+          {t('nav.providers')} <span className="text-sm font-normal text-muted">({list.length})</span>
+        </h2>
         <button className="btn-primary" onClick={() => setEditing({ ...empty })}>
           + {t('provider.add')}
         </button>
@@ -95,7 +88,7 @@ export default function ProvidersPage() {
             </thead>
             <tbody>
               {list.map((p) => (
-                <tr key={p.id} className="hover:bg-white/[0.02]">
+                <tr key={p.id} className="provider-row">
                   <td className="font-mono">{p.priority}</td>
                   <td>{p.name}</td>
                   <td>
@@ -107,12 +100,12 @@ export default function ProvidersPage() {
                     <button
                       onClick={() => toggleEnabled(p)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        p.enabled !== false ? 'bg-accent' : 'bg-muted/30'
+                        p.enabled !== false ? 'bg-neutral-600' : 'bg-neutral-800'
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          p.enabled !== false ? 'translate-x-6' : 'translate-x-1'
+                        className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                          p.enabled !== false ? 'translate-x-6 bg-white' : 'translate-x-1 bg-neutral-500'
                         }`}
                       />
                     </button>
