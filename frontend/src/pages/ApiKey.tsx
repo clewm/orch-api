@@ -198,22 +198,48 @@ function Playground({ k }: { k: string }) {
   const [proto, setProto] = useState<Protocol>('openai');
   const [stream, setStream] = useState(true);
   const [prompt, setPrompt] = useState('Hello! Who are you?');
+  const [model, setModel] = useState('');
+  const [modelInput, setModelInput] = useState('');
+  const [useCustomModel, setUseCustomModel] = useState(false);
+  const [virtualModels, setVirtualModels] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [raw, setRaw] = useState<string[]>([]);
   const [resp, setResp] = useState<{ status: number; body: string } | null>(null);
   const [running, setRunning] = useState(false);
   const abortRef = useRef<null | (() => void)>(null);
 
+  // 加载虚拟模型列表
+  useEffect(() => {
+    api.listModelGroups().then((groups) => {
+      const models = groups.map((g) => g.virtualModel).filter(Boolean);
+      setVirtualModels(models);
+      if (models.length > 0 && !model) {
+        setModel(models[0]);
+      }
+    }).catch(() => {});
+  }, []);
+
+  const selectedModel = useCustomModel ? modelInput : model;
+
   const send = async () => {
+    if (!selectedModel) return;
+
     setText('');
     setRaw([]);
     setResp(null);
     setRunning(true);
 
+    // 创建带模型的请求
+    const makeBody = (p: string, m: string) => {
+      const base = buildBody(proto, p, stream);
+      return { ...base, model: m };
+    };
+
     if (stream) {
-      abortRef.current = api.callStream(
+      abortRef.current = api.callStreamWithModel(
         proto,
         prompt,
+        selectedModel,
         k,
         (chunk) => setText((prev) => prev + chunk),
         (rawBlock) => setRaw((prev) => [...prev, rawBlock]),
@@ -225,7 +251,7 @@ function Playground({ k }: { k: string }) {
       );
     } else {
       try {
-        const r = await api.call(proto, prompt, k);
+        const r = await api.callWithModel(proto, prompt, selectedModel, k);
         setResp(r);
         setText(extractAssistantTextFromJson(proto, r.body));
       } catch (e: any) {
@@ -256,9 +282,57 @@ function Playground({ k }: { k: string }) {
             {running ? (
               <button className="btn-danger" onClick={stop}>{t('settings.stop')}</button>
             ) : (
-              <button className="btn-primary" onClick={send} disabled={!k}>{t('settings.send')}</button>
+              <button className="btn-primary" onClick={send} disabled={!k || !selectedModel}>{t('settings.send')}</button>
             )}
           </div>
+        </div>
+
+        {/* 模型选择器 */}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-muted whitespace-nowrap">模型:</div>
+          <div className="flex items-center gap-2 flex-1">
+            {/* 预设模型选择 */}
+            <select
+              value={useCustomModel ? '' : model}
+              onChange={(e) => {
+                setModel(e.target.value);
+                setUseCustomModel(false);
+              }}
+              disabled={virtualModels.length === 0}
+              className="input text-sm py-1.5 min-w-[140px]"
+            >
+              {virtualModels.length === 0 ? (
+                <option value="">暂无虚拟模型</option>
+              ) : (
+                <>
+                  <option value="">选择虚拟模型...</option>
+                  {virtualModels.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </>
+              )}
+            </select>
+
+            {/* 分隔符 */}
+            <span className="text-neutral-600">/</span>
+
+            {/* 自定义输入 */}
+            <input
+              type="text"
+              value={modelInput}
+              onChange={(e) => {
+                setModelInput(e.target.value);
+                setUseCustomModel(true);
+              }}
+              placeholder="或输入虚拟模型名称"
+              className="input text-sm py-1.5 flex-1 min-w-[180px]"
+            />
+          </div>
+          {selectedModel && (
+            <span className="text-xs text-emerald-400 whitespace-nowrap">
+              实际: {selectedModel}
+            </span>
+          )}
         </div>
 
         <textarea

@@ -13,6 +13,7 @@ interface TopologyNode {
   y?: number;
   provider?: Provider;
   groupProvider?: GroupProvider;
+  providerCount?: number;  // 模型组的提供商数量
 }
 
 interface TopologyEdge {
@@ -183,12 +184,6 @@ function NodeInfoPanel({
 }) {
   if (!node) return null;
 
-  // 计算提供商数量（通过查找所有指向该模型组的边）
-  const getProviderCount = () => {
-    // 这是一个简化实现，实际应该通过 edges 计算
-    return node.provider?.models?.length || 0;
-  };
-
   const getTypeName = () => {
     if (node.type === 'gateway') return '网关';
     if (node.type === 'model-group') return '模型组';
@@ -260,7 +255,7 @@ function NodeInfoPanel({
               </div>
               <div className="flex justify-between py-2">
                 <span className="text-neutral-500">提供商数量</span>
-                <span className="text-neutral-300">-</span>
+                <span className="text-neutral-300">{node.providerCount ?? 0}</span>
               </div>
             </div>
           </div>
@@ -360,12 +355,14 @@ export default function OverviewPage() {
 
     // 模型组节点
     modelGroups.forEach((group) => {
+      const providerCount = group.providers.length;
       const groupNode: TopologyNode = {
         id: `group-${group.id}`,
         type: 'model-group',
         label: group.name,
         subLabel: group.virtualModel,
-        status: group.providers.length > 0 ? 'active' : 'inactive',
+        status: providerCount > 0 ? 'active' : 'inactive',
+        providerCount,
       };
       nodes.push(groupNode);
 

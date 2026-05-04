@@ -1,15 +1,15 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "AI Gateway",
+  "productName": "OrchApi",
   "version": "0.1.0",
-  "identifier": "dev.aigateway.gateway",
+  "identifier": "com.orchapi.gateway",
   "build": {
     "frontendDist": "../frontend/dist"
   },
   "app": {
     "windows": [
       {
-        "title": "AI Gateway",
+        "title": "OrchApi - 不用切模型，一个入口搞定所有AI调用",
         "width": 1180,
         "height": 760,
         "minWidth": 960,
@@ -26,8 +26,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["icons/icon.ico"],
-    "resources": []
+    "icon": ["icons/icon.ico"]
   },
   "plugins": {
     "shell": {

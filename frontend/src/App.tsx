@@ -7,8 +7,10 @@ import Logs from './pages/Logs';
 import ApiKey from './pages/ApiKey';
 import SystemSettings from './pages/SystemSettings';
 import ModelGroups from './pages/ModelGroups';
+import Stability from './pages/Stability';
+import QuickStartGuide from './pages/components/QuickStartGuide';
 
-type Tab = 'overview' | 'modelGroups' | 'providers' | 'logs' | 'apiKey' | 'settings';
+type Tab = 'overview' | 'modelGroups' | 'providers' | 'logs' | 'apiKey' | 'settings' | 'stability';
 
 const CHANGELOG_CONTENT = `
 ## Changelog
@@ -62,8 +64,8 @@ export default function App() {
   }, [i18n.language]);
 
   return (
-    <div className="min-h-full flex flex-col">
-      <header className="px-8 py-5 flex items-center justify-between border-b border-border/60 backdrop-blur">
+    <div className="min-h-full flex flex-col relative">
+      <header className="px-8 py-5 flex items-center justify-between border-b border-border/60 backdrop-blur relative z-40">
         <div className="flex items-center gap-3">
           <img
             src="/logo_high.png"
@@ -77,7 +79,10 @@ export default function App() {
             <div className="text-xs text-muted">{t('tagline')}</div>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
+          {/* 使用手册按钮 */}
+          <QuickStartGuide onNavigate={(tab) => setTab(tab)} />
+
           {/* Proxy Toggle Switch */}
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full ${proxyEnabled ? 'bg-emerald-500' : 'bg-neutral-600'}`} />
@@ -104,9 +109,9 @@ export default function App() {
             </button>
           </div>
         </div>
-      </header>
+        </header>
 
-      <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-1 overflow-hidden">
         <nav className="w-56 border-r border-border/60 p-4 flex flex-col">
           <div className="space-y-1">
             <NavItem active={tab === 'overview'} onClick={() => setTab('overview')}>
@@ -120,6 +125,9 @@ export default function App() {
             </NavItem>
             <NavItem active={tab === 'logs'} onClick={() => setTab('logs')}>
               {t('nav.logs')}
+            </NavItem>
+            <NavItem active={tab === 'stability'} onClick={() => setTab('stability')}>
+              {t('nav.stability')}
             </NavItem>
             <NavItem active={tab === 'apiKey'} onClick={() => setTab('apiKey')}>
               API Key
@@ -184,6 +192,7 @@ export default function App() {
           {tab === 'modelGroups' && <ModelGroups />}
           {tab === 'providers' && <Providers />}
           {tab === 'logs' && <Logs />}
+          {tab === 'stability' && <Stability />}
           {tab === 'apiKey' && <ApiKey />}
           {tab === 'settings' && <SystemSettings />}
         </main>

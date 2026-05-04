@@ -4,9 +4,10 @@ import { ProvidersModule } from './providers/providers.module';
 import { ChatModule } from './chat/chat.module';
 import { LogsModule } from './logs/logs.module';
 import { AuthMiddleware } from './auth/auth.middleware';
+import { HealthModule } from './health/health.module';
 
 @Module({
-  imports: [ConfigModule, ProvidersModule, ChatModule, LogsModule],
+  imports: [ConfigModule, ProvidersModule, ChatModule, LogsModule, HealthModule],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -1,7 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { ConfigService, ProviderConfig } from '../config/config.service';
 import { LogService, LogEntry, LogAttempt } from '../logs/log.service';
+import { HealthService } from '../health/health.service';
+import { RetryStrategyService } from '../health/retry-strategy.service';
 import { Transform } from 'stream';
 import type { Response as ExpressResponse } from 'express';
 
@@ -34,6 +36,10 @@ export class RouterService {
   constructor(
     private readonly cfg: ConfigService,
     private readonly logs: LogService,
+    @Inject(forwardRef(() => HealthService))
+    private readonly healthService: HealthService,
+    @Inject(forwardRef(() => RetryStrategyService))
+    private readonly retryStrategy: RetryStrategyService,
   ) {}
 
   // ──────────────── non-streaming ────────────────
@@ -48,25 +54,55 @@ export class RouterService {
     for (const p of all) {
       const t0 = Date.now();
       const model = pickModel(p, req.body);
-      try {
-        const res = await this.callProvider(p, req.format, req.body, model);
+
+      // 使用重试策略执行请求
+      const retryResult = await this.retryStrategy.executeWithRetry(
+        async () => {
+          return this.callProvider(p, req.format, req.body, model);
+        },
+        {
+          providerId: p.id,
+          onRetry: (attempt, delay) => {
+            this.log.warn(`Retrying provider ${p.name}, attempt ${attempt}, delay ${Math.round(delay)}ms`);
+          },
+        },
+      );
+
+      if (retryResult.success && retryResult.data) {
+        const res = retryResult.data;
         const usage = extractUsage(p.type as Format, res.data);
+        const totalMs = Date.now() - t0;
+
         attempts.push({
           provider: p.name,
           ok: true,
           status: res.status,
-          ms: Date.now() - t0,
+          ms: totalMs,
           inputTokens: usage.input,
           outputTokens: usage.output,
         });
+
+        // 记录成功到健康服务
+        if (this.cfg.isStabilityEnabled()) {
+          this.healthService.recordSuccess(p.id, totalMs);
+        }
+
         this.logs.push(makeLog(req, p.name, model, attempts, true, res.status, Date.now() - start));
         return { status: res.status, data: res.data, provider: p.name, model };
-      } catch (err: any) {
+      } else {
+        const err = retryResult.error;
         const status = err?.response?.status ?? 0;
         const msg = err?.response?.data?.error?.message || err?.message || String(err);
-        this.log.warn(`provider ${p.name} failed (${status}): ${msg}`);
-        attempts.push({ provider: p.name, ok: false, status, error: msg, ms: Date.now() - t0 });
+        const totalMs = Date.now() - t0;
+
+        this.log.warn(`provider ${p.name} failed after ${retryResult.attempts} attempts (${status}): ${msg}`);
+        attempts.push({ provider: p.name, ok: false, status, error: msg, ms: totalMs });
         lastError = err;
+
+        // 记录失败到健康服务
+        if (this.cfg.isStabilityEnabled()) {
+          this.healthService.recordFailure(p.id, totalMs);
+        }
       }
     }
 
@@ -92,25 +128,42 @@ export class RouterService {
     for (const p of all) {
       const t0 = Date.now();
       const model = pickModel(p, req.body);
+
       try {
         await this.streamProvider(p, req.format, req.body, model, res, (usage) => {
           streamUsage = usage;
         });
+
+        const totalMs = Date.now() - t0;
         attempts.push({
           provider: p.name,
           ok: true,
           status: 200,
-          ms: Date.now() - t0,
+          ms: totalMs,
           inputTokens: streamUsage?.input,
           outputTokens: streamUsage?.output,
         });
+
+        // 记录成功到健康服务
+        if (this.cfg.isStabilityEnabled()) {
+          this.healthService.recordSuccess(p.id, totalMs);
+        }
+
         this.logs.push(makeLog(req, p.name, model, attempts, true, 200, Date.now() - start));
         return;
       } catch (err: any) {
         const status = err?.response?.status ?? 0;
         const msg = err?.message || String(err);
+        const totalMs = Date.now() - t0;
+
         this.log.warn(`provider ${p.name} stream failed (${status}): ${msg}`);
-        attempts.push({ provider: p.name, ok: false, status, error: msg, ms: Date.now() - t0 });
+        attempts.push({ provider: p.name, ok: false, status, error: msg, ms: totalMs });
+
+        // 记录失败到健康服务
+        if (this.cfg.isStabilityEnabled()) {
+          this.healthService.recordFailure(p.id, totalMs);
+        }
+
         if (res.headersSent) {
           this.log.warn(`headers sent by ${p.name}, aborting fallback`);
           return;
@@ -128,7 +181,14 @@ export class RouterService {
   private activeProviders(): ProviderConfig[] {
     return this.cfg
       .getProviders()
-      .filter((p) => p.enabled !== false && p.baseUrl && p.apiKey);
+      .filter((p) => p.enabled !== false && p.baseUrl && p.apiKey)
+      .filter((p) => {
+        // 稳定性功能：检查 Provider 是否可路由
+        if (this.cfg.isStabilityEnabled() && this.healthService) {
+          return this.healthService.isProviderEligible(p.id);
+        }
+        return true;
+      });
   }
 
   private async callProvider(

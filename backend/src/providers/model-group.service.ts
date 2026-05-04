@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import { ConfigService, GroupProviderConfig, ProviderConfig } from '../config/config.service';
+import { LatencyTrackerService } from '../health/latency-tracker.service';
 
 export interface RouteInfo {
   virtualModel: string;
@@ -27,7 +28,11 @@ export interface ProviderRouteInfo {
 export class ModelGroupService {
   private readonly log = new Logger('ModelGroupService');
 
-  constructor(private readonly cfg: ConfigService) {}
+  constructor(
+    private readonly cfg: ConfigService,
+    @Inject(forwardRef(() => LatencyTrackerService))
+    private readonly latencyTracker: LatencyTrackerService,
+  ) {}
 
   /**
    * 根据虚拟模型名获取路由信息
@@ -90,21 +95,44 @@ export class ModelGroupService {
   /**
    * 加权随机选择 Provider
    * 算法：生成权重区间，随机选择
+   * 支持延迟感知权重调整
    */
   selectProviderByWeight(providers: ProviderRouteInfo[]): ProviderRouteInfo | null {
     if (providers.length === 0) return null;
     if (providers.length === 1) return providers[0];
 
-    const totalWeight = providers.reduce((sum, p) => sum + p.weight, 0);
-    if (totalWeight === 0) return providers[0];
+    // 计算延迟调整后的权重
+    let totalWeight = 0;
+    const adjustedProviders = providers.map(p => {
+      let adjustedWeight = p.weight;
+
+      // 如果启用了延迟感知，进行权重调整
+      if (this.cfg.isStabilityEnabled() && this.latencyTracker) {
+        adjustedWeight = this.latencyTracker.calculateLatencyAdjustedWeight(p.weight, p.id);
+
+        // 记录调试日志
+        if (adjustedWeight !== p.weight) {
+          this.log.debug(`Provider ${p.name} weight adjusted: ${p.weight} -> ${adjustedWeight} (latency-aware)`);
+        }
+      }
+
+      totalWeight += adjustedWeight;
+      return { ...p, adjustedWeight };
+    });
+
+    if (totalWeight === 0) {
+      // 所有 Provider 都因为延迟过高被降权到 0，选择第一个
+      return providers[0];
+    }
 
     const random = Math.random() * totalWeight;
     let cumulative = 0;
 
-    for (const provider of providers) {
-      cumulative += provider.weight;
+    for (const provider of adjustedProviders) {
+      cumulative += provider.adjustedWeight;
       if (random <= cumulative) {
-        return provider;
+        // 返回原始 provider 信息
+        return providers.find(p => p.id === provider.id) || provider;
       }
     }
 

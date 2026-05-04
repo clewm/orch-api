@@ -41,4 +41,27 @@ export class LogService {
   clear() {
     this.logs = [];
   }
+
+  /**
+   * 获取指定 Provider 的最近日志
+   */
+  getRecentLogsByProvider(providerId: string, limit: number = 20): LogEntry[] {
+    return this.logs
+      .filter(log => log.attempts.some(a => a.provider === providerId))
+      .slice(0, limit);
+  }
+
+  /**
+   * 获取指定 Provider 的所有成功尝试的延迟
+   */
+  getLatenciesByProvider(providerId: string, limit: number = 20): number[] {
+    return this.logs
+      .filter(log => log.attempts.some(a => a.provider === providerId && a.ok))
+      .slice(0, limit)
+      .map(log => {
+        const attempt = log.attempts.find(a => a.provider === providerId);
+        return attempt?.ms || 0;
+      })
+      .filter(ms => ms > 0);
+  }
 }

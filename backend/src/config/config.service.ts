@@ -3,6 +3,18 @@ import * as path from 'path';
 import * as os from 'os';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 
+// Import stability configs
+import {
+  CircuitBreakerConfig,
+  DEFAULT_CIRCUIT_BREAKER_CONFIG,
+  LatencyAwareConfig,
+  DEFAULT_LATENCY_AWARE_CONFIG,
+  RetryConfig,
+  DEFAULT_RETRY_CONFIG,
+  CircuitBreakerState,
+  ProviderHealthStatus,
+} from '../health/interfaces';
+
 export interface ProviderConfig {
   id: string;
   name: string;
@@ -47,6 +59,10 @@ export interface AppConfig {
   proxyEnabled: boolean;
   /** 系统配置 */
   systemConfig: SystemConfig;
+  /** 稳定性配置 */
+  stabilityConfig: StabilityConfig;
+  /** Provider 健康状态（持久化） */
+  providerHealthStates: Record<string, ProviderHealthStatePersist>;
 }
 
 /** 系统配置 */
@@ -58,12 +74,56 @@ export interface SystemConfig {
   theme: string;
 }
 
+/** 健康检查配置 */
+export interface HealthCheckConfig {
+  enabled: boolean;
+  interval: number;       // 探测间隔（毫秒）
+  timeout: number;         // 探测超时（毫秒）
+  failureThreshold: number; // 连续失败阈值
+  probePath: string;        // 探测路径
+}
+
+/** 稳定性配置 */
+export interface StabilityConfig {
+  enabled: boolean;
+  healthCheck: HealthCheckConfig;
+  circuitBreaker: CircuitBreakerConfig;
+  latencyAware: LatencyAwareConfig;
+  retry: RetryConfig;
+}
+
+/** Provider 健康状态（持久化） */
+export interface ProviderHealthStatePersist {
+  providerId: string;
+  status: ProviderHealthStatus;
+  circuitState: CircuitBreakerState;
+  consecutiveFailures: number;
+  lastSuccessAt?: number;
+  lastFailureAt?: number;
+  circuitOpenedAt?: number;
+  disabledReason?: string;
+}
+
 const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
   logStoragePath: '',
   configStoragePath: '',
   publicUrl: '',
   language: 'zh',
   theme: 'dark',
+};
+
+const DEFAULT_STABILITY_CONFIG: StabilityConfig = {
+  enabled: true,
+  healthCheck: {
+    enabled: true,
+    interval: 30000,
+    timeout: 5000,
+    failureThreshold: 3,
+    probePath: '/models',
+  },
+  circuitBreaker: DEFAULT_CIRCUIT_BREAKER_CONFIG,
+  latencyAware: DEFAULT_LATENCY_AWARE_CONFIG,
+  retry: DEFAULT_RETRY_CONFIG,
 };
 
 const DEFAULT: AppConfig = {
@@ -74,6 +134,8 @@ const DEFAULT: AppConfig = {
   groupProviders: [],
   proxyEnabled: false,
   systemConfig: DEFAULT_SYSTEM_CONFIG,
+  stabilityConfig: DEFAULT_STABILITY_CONFIG,
+  providerHealthStates: {},
 };
 
 @Injectable()
@@ -283,6 +345,51 @@ export class ConfigService implements OnModuleInit {
     this.cfg.systemConfig = { ...this.cfg.systemConfig, ...partial };
     this.save();
     return this.getSystemConfig();
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 稳定性配置管理
+  // ════════════════════════════════════════════════════════════════
+
+  getStabilityConfig(): StabilityConfig {
+    return { ...this.cfg.stabilityConfig };
+  }
+
+  saveStabilityConfig(partial: Partial<StabilityConfig>): StabilityConfig {
+    this.cfg.stabilityConfig = { ...this.cfg.stabilityConfig, ...partial };
+    this.save();
+    return this.getStabilityConfig();
+  }
+
+  isStabilityEnabled(): boolean {
+    return this.cfg.stabilityConfig?.enabled ?? true;
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // Provider 健康状态管理（持久化）
+  // ════════════════════════════════════════════════════════════════
+
+  getProviderHealthState(providerId: string): ProviderHealthStatePersist | undefined {
+    return this.cfg.providerHealthStates?.[providerId];
+  }
+
+  getAllProviderHealthStates(): Record<string, ProviderHealthStatePersist> {
+    return { ...this.cfg.providerHealthStates };
+  }
+
+  saveProviderHealthState(providerId: string, state: ProviderHealthStatePersist): void {
+    if (!this.cfg.providerHealthStates) {
+      this.cfg.providerHealthStates = {};
+    }
+    this.cfg.providerHealthStates[providerId] = state;
+    this.save();
+  }
+
+  removeProviderHealthState(providerId: string): void {
+    if (this.cfg.providerHealthStates) {
+      delete this.cfg.providerHealthStates[providerId];
+      this.save();
+    }
   }
 }
 

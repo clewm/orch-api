@@ -455,7 +455,7 @@ function ProviderEditModal({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <div className="text-xs text-neutral-400">
-              <span className="text-neutral-200 font-medium">权重</span>：决定请���分配比例，拖动滑块调整，点击「归一化」自动分配为 100%
+              <span className="text-neutral-200 font-medium">权重</span>：决定请求的分配比例，拖动滑块调整，点击「归一化」自动分配为 100%
             </div>
           </div>
         </div>
